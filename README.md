@@ -2,7 +2,7 @@
 
 **Mexican Lotería meets dev culture — real-time multiplayer bingo built with Supabase in 90 min.**
 
-🎴 **Play:** https://loteria-dev.vercel.app · 📺 **Projector screen:** https://loteria-dev.vercel.app/host
+🎴 **Play:** https://loteria-dev.vercel.app · 📺 **Projector screen:** https://loteria-dev.vercel.app/host · 💻 **Code:** https://github.com/IsaiPerez02033/loteria-dev
 
 Built at **Supabase Builder Day CDMX**. 24 original cards with original SVG illustrations (The Bug, The Friday Deploy, The Merge Conflict, The Intern who took down prod…). Everyone plays the same round at the same time; the first one to fill their 4×4 board and shout **¡Lotería!** wins. Fully bilingual (ES/EN), defaulting to your browser language.
 
