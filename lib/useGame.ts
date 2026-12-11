@@ -7,6 +7,7 @@ import {
   GRACE_MS,
   WINNER_MS,
   demoGame,
+  parseTs,
   type Game,
 } from "@/lib/game";
 
@@ -62,7 +63,7 @@ export function useGame({ trackPresence }: { trackPresence: boolean }) {
   }, []);
 
   // Derivados: todo se calcula a partir del tiempo
-  const startMs = game ? Date.parse(game.started_at) : 0;
+  const startMs = game ? parseTs(game.started_at) : 0;
   const elapsed = game ? now - startMs : 0;
   const n = Math.floor(elapsed / CARD_MS);
   const calledCount = game ? Math.max(0, Math.min(DECK_SIZE, n + 1)) : 0;
@@ -73,7 +74,7 @@ export function useGame({ trackPresence }: { trackPresence: boolean }) {
   const deckDone = n >= DECK_SIZE;
   const nextGameIn = game
     ? game.finished_at
-      ? Math.max(0, Math.ceil((Date.parse(game.finished_at) + WINNER_MS - now) / 1000))
+      ? Math.max(0, Math.ceil((parseTs(game.finished_at) + WINNER_MS - now) / 1000))
       : deckDone
         ? Math.max(0, Math.ceil((startMs + DECK_SIZE * CARD_MS + GRACE_MS - now) / 1000))
         : null
@@ -128,7 +129,10 @@ export function useGame({ trackPresence }: { trackPresence: boolean }) {
   useEffect(() => {
     const sb = getSupabase();
     if (!sb) return;
-    const key = crypto.randomUUID();
+    const key =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : Math.random().toString(36).slice(2) + Date.now().toString(36);
     const ch = sb.channel("lobby", { config: { presence: { key } } });
     ch.on("presence", { event: "sync" }, () =>
       setOnline(Object.keys(ch.presenceState()).length)

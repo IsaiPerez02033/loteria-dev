@@ -31,15 +31,31 @@ export function newBoard(): number[] {
   return newDeck().slice(0, BOARD_SIZE);
 }
 
+/**
+ * Parseo de timestamptz robusto para todos los navegadores. Safari devuelve NaN
+ * con "2026-12-11 00:49:48.359646+00" (espacio, microsegundos, offset corto).
+ */
+export function parseTs(ts: string): number {
+  const fast = Date.parse(ts);
+  const norm = ts
+    .trim()
+    .replace(" ", "T")
+    .replace(/(\.\d{3})\d+/, "$1")
+    .replace(/([+-]\d{2})$/, "$1:00")
+    .replace(/([+-]\d{2})(\d{2})$/, "$1:$2");
+  const safe = Date.parse(norm);
+  return Number.isNaN(safe) ? fast : safe;
+}
+
 /** Cuántas cartas se han cantado en `nowMs` (0..24). */
 export function calledCount(startedAt: string, nowMs: number): number {
-  const elapsed = nowMs - Date.parse(startedAt);
+  const elapsed = nowMs - parseTs(startedAt);
   if (elapsed < 0) return 0;
   return Math.min(DECK_SIZE, Math.floor(elapsed / CARD_MS) + 1);
 }
 
 export function gameEndMs(startedAt: string): number {
-  return Date.parse(startedAt) + DECK_SIZE * CARD_MS + GRACE_MS;
+  return parseTs(startedAt) + DECK_SIZE * CARD_MS + GRACE_MS;
 }
 
 // Mazo determinista para el modo demo (sin Supabase)

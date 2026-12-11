@@ -70,6 +70,14 @@ export function GameScreen() {
     setSound(s);
     setSfxEnabled(s);
     getSupabase()?.auth.getSession().then(({ data }) => data.session && setUserId(data.session.user.id));
+    // iOS/Safari: el audio solo se desbloquea con un gesto del usuario
+    const unlock = () => unlockAudio();
+    window.addEventListener("pointerdown", unlock, { once: true });
+    window.addEventListener("keydown", unlock, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
   }, []);
 
   const flash = (text: string) => {
@@ -189,6 +197,12 @@ export function GameScreen() {
     setVoice(v);
     localStorage.setItem("loteria-voice", v ? "1" : "0");
     if (!v) window.speechSynthesis?.cancel();
+    // iOS Safari exige que la primera frase salga de un toque: la decimos aquí
+    else if (window.speechSynthesis) {
+      const u = new SpeechSynthesisUtterance(lang === "es" ? "¡Corre y se va!" : "Here we go!");
+      u.lang = t.speakLang;
+      window.speechSynthesis.speak(u);
+    }
   };
 
   const callerProps = {
@@ -257,6 +271,10 @@ export function GameScreen() {
                   onChange={(e) => setName(e.target.value)}
                   maxLength={20}
                   autoComplete="nickname"
+                  autoCorrect="off"
+                  autoCapitalize="words"
+                  spellCheck={false}
+                  enterKeyHint="go"
                   placeholder={t.namePh}
                   className="h-14 w-full min-w-0 rounded-xl sm:flex-1 border border-ink/20 bg-white px-4 text-lg shadow-inner outline-none transition placeholder:text-ink/35 focus:border-rosa focus:ring-4 focus:ring-rosa/15"
                 />

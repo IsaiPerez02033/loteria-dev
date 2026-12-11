@@ -25,6 +25,13 @@ export function LoteriaCard({
   const { lang, t } = useI18n();
   const c = cardText(id, lang);
   const Tag = onClick ? "button" : "div";
+  // Tamaño según la palabra más larga, para que nada se corte (DOCUMENTACIÓN, OVERFLOW…)
+  const nameSize = (n: string) => {
+    const longest = Math.max(...n.split(" ").map((w) => w.length));
+    if (longest >= 12) return "text-[7.4cqw]";
+    if (longest >= 9 || n.length > 16) return "text-[8.6cqw]";
+    return "text-[10cqw]";
+  };
   return (
     <Tag
       type={onClick ? "button" : undefined}
@@ -51,7 +58,7 @@ export function LoteriaCard({
             <CardArt id={id} className={`h-full max-h-full w-full transition duration-300 ${marked ? "opacity-50 saturate-50" : ""}`} />
           </div>
           <div className="flex h-[26cqw] shrink-0 items-center justify-center border-t-[1.4cqw] border-ink bg-[#FFFDF7] px-[3cqw]">
-            <span className={`line-clamp-2 text-center font-slab ${c.nombre.length > 16 ? "text-[8.6cqw]" : "text-[10cqw]"} uppercase leading-[1.05] tracking-wide text-ink`}>
+            <span className={`line-clamp-2 text-center font-slab ${nameSize(c.nombre)} uppercase leading-[1.1] tracking-wide text-ink pt-[0.18em]`}>
               {c.nombre}
             </span>
           </div>
