@@ -44,13 +44,8 @@ export function GameScreen() {
     try {
       const session = await token();
       setUserId(session.user.id);
-      const r = await fetch("/api/join", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ name: playerName }),
-      });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error);
+      const { data: j, error } = await getSupabase()!.rpc("join_game", { p_name: playerName });
+      if (error) throw error;
       setMe(j.player);
       joinedFor.current = j.game.id;
       if (j.game.id !== g.game?.id) g.setGame(j.game);
@@ -111,13 +106,9 @@ export function GameScreen() {
   const shout = async () => {
     if (!me || !game) return;
     setMsg(null);
-    const session = await token();
-    const r = await fetch("/api/win", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-      body: JSON.stringify({ game_id: game.id }),
-    });
-    const j = await r.json();
+    await token();
+    const { data: j, error } = await getSupabase()!.rpc("claim_win", { p_game: game.id });
+    if (error) return setMsg(error.message);
     if (j.ok) g.setGame(j.game);
     else setMsg(j.error ?? "Algo falló");
   };

@@ -34,11 +34,12 @@ export function useGame({ trackPresence }: { trackPresence: boolean }) {
     fetching.current = true;
     lastFetch.current = Date.now();
     try {
+      const sb = getSupabase();
+      if (!sb) throw new Error("sin supabase");
       const t0 = Date.now();
-      const r = await fetch("/api/game", { cache: "no-store" });
+      const { data: j, error } = await sb.rpc("get_game");
       const t1 = Date.now();
-      const j = await r.json();
-      if (!r.ok || !j.game) throw new Error(j.error);
+      if (error || !j?.game) throw error ?? new Error("sin juego");
       offsetRef.current = j.server_now - (t0 + t1) / 2;
       setGame(j.game);
       setDemo(false);
