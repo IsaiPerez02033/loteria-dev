@@ -1,5 +1,6 @@
 "use client";
 import type { PlayerRow } from "@/lib/useGame";
+import { useI18n } from "@/lib/i18n";
 
 export function Ranking({
   players,
@@ -12,15 +13,16 @@ export function Ranking({
   max?: number;
   big?: boolean;
 }) {
+  const { t } = useI18n();
   const sorted = [...players].sort((a, b) => b.marked.length - a.marked.length).slice(0, max);
   return (
     <div className="panel p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className={`font-display font-semibold ${big ? "text-3xl" : "text-lg"}`}>Tabla de posiciones</h2>
-        <span className="eyebrow">{players.length} {players.length === 1 ? "jugador" : "jugadores"}</span>
+        <h2 className={`font-display font-semibold ${big ? "text-3xl" : "text-lg"}`}>{t.leaderboard}</h2>
+        <span className="eyebrow">{t.players(players.length)}</span>
       </div>
       {sorted.length === 0 ? (
-        <p className="mt-4 text-sm text-cafe">Todavía nadie juega esta ronda. ¡Sé el primero!</p>
+        <p className="mt-4 text-sm text-cafe">{t.emptyBoard}</p>
       ) : (
         <ol className={`mt-4 space-y-3 ${big ? "text-xl" : "text-sm"}`}>
           {sorted.map((p, i) => {
@@ -38,7 +40,7 @@ export function Ranking({
                   </span>
                   <span className={`min-w-0 flex-1 truncate ${mine ? "font-bold text-rosa-dark" : "font-medium"}`}>
                     {p.name}
-                    {mine && <span className="ml-1.5 text-[0.65rem] font-semibold tracking-wider text-cafe uppercase">tú</span>}
+                    {mine && <span className="ml-1.5 text-[0.65rem] font-semibold tracking-wider text-cafe uppercase">{t.you}</span>}
                   </span>
                   <span className="font-slab tabular-nums text-cafe">{p.marked.length}/16</span>
                 </div>

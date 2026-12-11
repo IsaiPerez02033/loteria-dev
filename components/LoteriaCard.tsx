@@ -1,4 +1,6 @@
-import { CARDS, CARD_BG } from "@/lib/cards";
+"use client";
+import { CARD_BG } from "@/lib/cards";
+import { cardText, useI18n } from "@/lib/i18n";
 import { Bean, CardArt } from "./CardArt";
 
 /**
@@ -20,13 +22,14 @@ export function LoteriaCard({
   className?: string;
   flat?: boolean;
 }) {
-  const c = CARDS[id];
+  const { lang, t } = useI18n();
+  const c = cardText(id, lang);
   const Tag = onClick ? "button" : "div";
   return (
     <Tag
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      aria-label={onClick ? `${c.nombre}${marked ? " (marcada)" : ""}` : undefined}
+      aria-label={onClick ? `${c.nombre}${marked ? ` (${t.marked})` : ""}` : undefined}
       aria-pressed={onClick ? !!marked : undefined}
       className={`@container block w-full select-none text-left ${
         onClick ? "cursor-pointer transition-transform duration-150 active:scale-[.96]" : ""
@@ -48,7 +51,7 @@ export function LoteriaCard({
             <CardArt id={id} className={`h-full max-h-full w-full transition duration-300 ${marked ? "opacity-50 saturate-50" : ""}`} />
           </div>
           <div className="flex h-[26cqw] shrink-0 items-center justify-center border-t-[1.4cqw] border-ink bg-[#FFFDF7] px-[3cqw]">
-            <span className="line-clamp-2 text-center font-slab text-[10cqw] uppercase leading-[1.05] tracking-wide text-ink">
+            <span className={`line-clamp-2 text-center font-slab ${c.nombre.length > 16 ? "text-[8.6cqw]" : "text-[10cqw]"} uppercase leading-[1.05] tracking-wide text-ink`}>
               {c.nombre}
             </span>
           </div>

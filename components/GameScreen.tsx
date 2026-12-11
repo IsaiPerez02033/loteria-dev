@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CARDS } from "@/lib/cards";
+import { LangToggle, cardText, useI18n } from "@/lib/i18n";
 import { getSupabase } from "@/lib/supabase/browser";
 import { sfx, setSfxEnabled, unlockAudio } from "@/lib/sfx";
 import { useGame, type PlayerRow } from "@/lib/useGame";
@@ -50,6 +50,7 @@ function Toggle({ on, onClick, label, children }: { on: boolean; onClick: () => 
 
 export function GameScreen() {
   const g = useGame({ trackPresence: true });
+  const { lang, t, tErr } = useI18n();
   const { game, demo, called, current } = g;
   const [name, setName] = useState("");
   const [me, setMe] = useState<PlayerRow | null>(null);
@@ -134,13 +135,13 @@ export function GameScreen() {
   // Voz del cantor
   useEffect(() => {
     if (!voice || current === null || typeof window === "undefined" || !window.speechSynthesis) return;
-    const c = CARDS[current];
+    const c = cardText(current, lang);
     const u = new SpeechSynthesisUtterance(`${c.nombre}. ${c.verso}`);
-    u.lang = "es-MX";
+    u.lang = t.speakLang;
     u.rate = 1.05;
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(u);
-  }, [current, voice]);
+  }, [current, voice, lang, t.speakLang]);
 
   const calledSet = new Set(called);
 
@@ -210,12 +211,13 @@ export function GameScreen() {
         </Link>
         <div className="flex items-center gap-1.5 sm:gap-2">
           <span className="flex items-center gap-2 whitespace-nowrap rounded-full border border-ink/15 bg-white/60 px-2.5 py-1.5 text-xs font-semibold">
-            <span className="live-dot" /> {online}<span className="hidden sm:inline"> en línea</span>
+            <span className="live-dot" /> {online}<span className="hidden sm:inline"> {t.online}</span>
           </span>
-          <Toggle on={sound} onClick={toggleSound} label="Efectos de sonido">
+          <LangToggle />
+          <Toggle on={sound} onClick={toggleSound} label={t.sound}>
             <IconSound on={sound} />
           </Toggle>
-          <Toggle on={voice} onClick={toggleVoice} label="Voz del cantor">
+          <Toggle on={voice} onClick={toggleVoice} label={t.voice}>
             <IconVoice on={voice} />
           </Toggle>
         </div>
@@ -223,7 +225,7 @@ export function GameScreen() {
 
       {demo && (
         <p className="mx-auto mb-2 max-w-md rounded-full bg-amarillo/30 px-4 py-1 text-center text-xs text-cafe">
-          Modo demo: el cantor corre sin conexión a la base.
+          {t.demo}
         </p>
       )}
 
@@ -232,13 +234,12 @@ export function GameScreen() {
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
           <section className="grid items-center gap-10 py-6 lg:grid-cols-[1.15fr_1fr] lg:py-12">
             <div className="animate-rise text-center lg:text-left">
-              <p className="eyebrow">Supabase Builder Day · CDMX</p>
+              <p className="eyebrow">{t.eyebrow}</p>
               <h1 className="mt-3 font-display text-[3.4rem] font-semibold leading-[0.95] tracking-tight sm:text-7xl">
-                La lotería de <em className="text-rosa">tu chamba</em>, en tiempo real.
+                {t.heroA}<em className="text-rosa">{t.heroEm}</em>{t.heroB}
               </h1>
               <p className="mx-auto mt-5 max-w-md text-base leading-relaxed text-cafe lg:mx-0 lg:text-lg">
-                24 cartas originales de cultura dev. Todos juegan la misma ronda al mismo tiempo: el
-                primero en llenar su tabla gana.
+                {t.heroSub}
               </p>
 
               <form
@@ -249,28 +250,28 @@ export function GameScreen() {
                 }}
                 className="mx-auto mt-7 flex max-w-md flex-col gap-3 sm:flex-row lg:mx-0"
               >
-                <label className="sr-only" htmlFor="name">Tu nombre</label>
+                <label className="sr-only" htmlFor="name">{t.nameLabel}</label>
                 <input
                   id="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   maxLength={20}
                   autoComplete="nickname"
-                  placeholder="¿Cómo te llamas?"
+                  placeholder={t.namePh}
                   className="h-14 w-full min-w-0 rounded-xl sm:flex-1 border border-ink/20 bg-white px-4 text-lg shadow-inner outline-none transition placeholder:text-ink/35 focus:border-rosa focus:ring-4 focus:ring-rosa/15"
                 />
                 <button type="submit" disabled={joining || !name.trim() || demo} className="btn-primary h-14">
-                  {joining ? "Repartiendo…" : "Jugar"}
+                  {joining ? t.dealing : t.play}
                 </button>
               </form>
-              {msg && <p key={msgKey} className="animate-shake mt-3 text-sm font-semibold text-rosa-dark">{msg}</p>}
-              <p className="mt-4 text-xs text-cafe/80">Sin registro. Entras con una sesión anónima.</p>
+              {msg && <p key={msgKey} className="animate-shake mt-3 text-sm font-semibold text-rosa-dark">{tErr(msg)}</p>}
+              <p className="mt-4 text-xs text-cafe/80">{t.anon}</p>
             </div>
 
             <div className="animate-rise [animation-delay:120ms]">
               <div className="panel relative mx-auto max-w-sm px-6 pb-6 pt-5">
                 <p className="mb-4 flex items-center justify-center gap-2 text-center eyebrow">
-                  <span className="live-dot" /> Cantando ahora
+                  <span className="live-dot" /> {t.liveNow}
                 </p>
                 <Caller {...callerProps} />
               </div>
@@ -279,11 +280,7 @@ export function GameScreen() {
 
           {/* Cómo se juega */}
           <section className="grid gap-4 pb-6 sm:grid-cols-3">
-            {[
-              ["Recibe tu tabla", "Escribe tu nombre y te tocan 16 cartas al azar."],
-              ["Marca con frijol", "Cuando el gritón cante una carta tuya, tócala para ponerle su frijolito."],
-              ["Grita ¡Lotería!", "Llena las 16 y grita antes que nadie. El servidor lo verifica."],
-            ].map(([t, d], i) => (
+            {t.steps.map(([t, d], i) => (
               <div key={t} className="panel animate-rise flex gap-4 p-5" style={{ animationDelay: `${200 + i * 80}ms` }}>
                 <span className="font-slab text-3xl leading-none text-rosa">{i + 1}</span>
                 <div>
@@ -310,7 +307,7 @@ export function GameScreen() {
           <section className="hidden lg:block">
             <div className="panel sticky top-4 px-5 pb-5 pt-4">
               <p className="mb-3 flex items-center justify-center gap-2 eyebrow">
-                <span className="live-dot" /> Cantando ahora
+                <span className="live-dot" /> {t.liveNow}
               </p>
               <Caller {...callerProps} />
             </div>
@@ -320,7 +317,7 @@ export function GameScreen() {
           <section className="lg:mx-auto lg:w-full lg:max-w-[28rem]">
             <div className="mb-3 flex items-end justify-between px-1">
               <div>
-                <p className="eyebrow">Tabla de</p>
+                <p className="eyebrow">{t.boardOf}</p>
                 <p className="font-display text-2xl font-semibold leading-tight">{me.name}</p>
               </div>
               <div className="flex items-center gap-1.5 font-slab text-lg tabular-nums">
@@ -342,14 +339,14 @@ export function GameScreen() {
               </div>
             </div>
             <p className="mt-3 px-1 text-center text-xs text-cafe">
-              Toca una carta cuando la canten. Si todavía no sale, no se deja marcar.
+              {t.tapHint}
             </p>
 
             {/* Botón ¡Lotería!: fijo abajo en móvil */}
             <div className="fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-papel via-papel/95 to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6 lg:static lg:mt-5 lg:bg-none lg:p-0">
               {msg && (
                 <p key={msgKey} className="animate-shake mb-2 text-center font-slab text-lg text-rosa-dark uppercase">
-                  {msg}
+                  {tErr(msg)}
                 </p>
               )}
               <button
@@ -357,7 +354,7 @@ export function GameScreen() {
                 disabled={!!game?.winner_id}
                 className={`btn-primary h-16 w-full text-2xl ${allMarked ? "animate-glow" : "bg-ink shadow-[0_4px_0_#000] hover:bg-ink/90"}`}
               >
-                ¡Lotería!
+                {t.shout}
               </button>
             </div>
           </section>
@@ -365,21 +362,20 @@ export function GameScreen() {
           <aside>
             <Ranking players={g.players} me={userId} />
             <Link href="/host" className="mt-3 block text-center text-xs font-semibold text-cafe underline decoration-ink/20 underline-offset-4 hover:text-ink">
-              Abrir pantalla para proyectar
+              {t.openHost}
             </Link>
           </aside>
         </main>
       )}
 
       <footer className="mx-auto w-full max-w-6xl px-4 py-6 text-center text-xs text-cafe/80 sm:px-6">
-        Hecho con <span className="font-semibold text-verde">Supabase Realtime</span> en 90 minutos · Cartas e
-        ilustraciones originales
+        {t.footer}
       </footer>
 
       {game?.winner_id && (
         <WinnerOverlay
           key={game.id}
-          name={game.winner_name ?? "Alguien"}
+          name={game.winner_name ?? t.someone}
           seconds={g.nextGameIn}
           isMe={game.winner_id === userId}
         />
