@@ -1,21 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Rye } from "next/font/google";
+import { Alfa_Slab_One, Fraunces, Inter } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const rye = Rye({ variable: "--font-rye", weight: "400", subsets: ["latin"] });
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], style: ["normal", "italic"] });
+const slab = Alfa_Slab_One({ variable: "--font-slab", weight: "400", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Lotería Dev 🫘 — ¡Corre y se va!",
+  title: "Lotería Dev — la lotería de tu chamba, en tiempo real",
   description:
-    "Lotería mexicana multijugador en tiempo real con cartas de cultura dev. Hecho con Supabase Realtime en 90 min.",
+    "Lotería mexicana multijugador en tiempo real con 24 cartas originales de cultura dev. Hecho con Supabase Realtime.",
 };
 
-export const viewport: Viewport = { themeColor: "#E4007C" };
+export const viewport: Viewport = { themeColor: "#F4EBD9", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es-MX" className={`${geistSans.variable} ${rye.variable} h-full antialiased`}>
+    <html lang="es-MX" className={`${inter.variable} ${fraunces.variable} ${slab.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
   );

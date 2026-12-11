@@ -3,13 +3,50 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CARDS } from "@/lib/cards";
 import { getSupabase } from "@/lib/supabase/browser";
+import { sfx, setSfxEnabled, unlockAudio } from "@/lib/sfx";
 import { useGame, type PlayerRow } from "@/lib/useGame";
-import { Caller } from "./Caller";
+import { Caller, CallerStrip } from "./Caller";
+import { Bean } from "./CardArt";
 import { LoteriaCard } from "./LoteriaCard";
 import { PapelPicado } from "./PapelPicado";
+import { Ranking } from "./Ranking";
 import { WinnerOverlay } from "./WinnerOverlay";
 
 const NAME_KEY = "loteria-name";
+
+function IconSound({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor" />
+      {on ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="m16 9 6 6M22 9l-6 6" />}
+    </svg>
+  );
+}
+function IconVoice({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+      <rect x="9" y="3" width="6" height="11" rx="3" fill={on ? "currentColor" : "none"} />
+      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+      {!on && <path d="M4 4l16 16" />}
+    </svg>
+  );
+}
+
+function Toggle({ on, onClick, label, children }: { on: boolean; onClick: () => void; label: string; children: React.ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={on}
+      aria-label={label}
+      title={label}
+      className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${
+        on ? "border-ink bg-ink text-amarillo" : "border-ink/20 bg-white/60 text-cafe hover:border-ink/40"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
 
 export function GameScreen() {
   const g = useGame({ trackPresence: true });
@@ -20,13 +57,24 @@ export function GameScreen() {
   const [joining, setJoining] = useState(false);
   const [shakeId, setShakeId] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [msgKey, setMsgKey] = useState(0);
   const [voice, setVoice] = useState(false);
+  const [sound, setSound] = useState(true);
   const joinedFor = useRef<string | null>(null);
 
   useEffect(() => {
     setName(localStorage.getItem(NAME_KEY) ?? "");
     setVoice(localStorage.getItem("loteria-voice") === "1");
+    const s = localStorage.getItem("loteria-sound") !== "0";
+    setSound(s);
+    setSfxEnabled(s);
+    getSupabase()?.auth.getSession().then(({ data }) => data.session && setUserId(data.session.user.id));
   }, []);
+
+  const flash = (text: string) => {
+    setMsg(text);
+    setMsgKey((k) => k + 1);
+  };
 
   const token = async () => {
     const sb = getSupabase();
@@ -51,7 +99,7 @@ export function GameScreen() {
       if (j.game.id !== g.game?.id) g.setGame(j.game);
       localStorage.setItem(NAME_KEY, playerName);
     } catch (e) {
-      setMsg((e as Error).message);
+      flash((e as Error).message);
     } finally {
       setJoining(false);
     }
@@ -77,6 +125,12 @@ export function GameScreen() {
     if (me && game && me.game_id !== game.id) setMe(null);
   }, [game, me]);
 
+  // Sonido al cambiar de carta (solo si estás jugando)
+  const playing = !!me;
+  useEffect(() => {
+    if (current !== null && playing) sfx.card();
+  }, [current, playing]);
+
   // Voz del cantor
   useEffect(() => {
     if (!voice || current === null || typeof window === "undefined" || !window.speechSynthesis) return;
@@ -93,12 +147,15 @@ export function GameScreen() {
   const tap = async (id: number) => {
     if (!me || game?.winner_id) return;
     if (!calledSet.has(id)) {
+      sfx.error();
       setShakeId(null);
       requestAnimationFrame(() => setShakeId(id));
       setTimeout(() => setShakeId((s) => (s === id ? null : s)), 500);
       return;
     }
-    const marked = me.marked.includes(id) ? me.marked.filter((m) => m !== id) : [...me.marked, id];
+    const isMarked = me.marked.includes(id);
+    if (!isMarked) sfx.mark();
+    const marked = isMarked ? me.marked.filter((m) => m !== id) : [...me.marked, id];
     setMe({ ...me, marked });
     await getSupabase()?.from("players").update({ marked }).eq("id", me.id);
   };
@@ -108,145 +165,215 @@ export function GameScreen() {
     setMsg(null);
     await token();
     const { data: j, error } = await getSupabase()!.rpc("claim_win", { p_game: game.id });
-    if (error) return setMsg(error.message);
+    if (error) return flash(error.message);
     if (j.ok) g.setGame(j.game);
-    else setMsg(j.error ?? "Algo falló");
+    else {
+      sfx.error();
+      flash(j.error ?? "Algo falló");
+    }
   };
 
   const allMarked = me ? me.board.every((c) => me.marked.includes(c)) : false;
+  const online = Math.max(g.online, 1);
+
+  const toggleSound = () => {
+    unlockAudio();
+    const v = !sound;
+    setSound(v);
+    setSfxEnabled(v);
+    localStorage.setItem("loteria-sound", v ? "1" : "0");
+  };
+  const toggleVoice = () => {
+    const v = !voice;
+    setVoice(v);
+    localStorage.setItem("loteria-voice", v ? "1" : "0");
+    if (!v) window.speechSynthesis?.cancel();
+  };
+
+  const callerProps = {
+    current,
+    called,
+    progress: g.progress,
+    startsIn: g.startsIn,
+    deckDone: g.deckDone,
+  };
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className={`flex min-h-screen flex-col ${me ? "pb-28 lg:pb-0" : ""}`}>
       <PapelPicado />
-      <header className="px-4 pt-3 text-center">
-        <h1 className="font-display text-5xl leading-none text-rosa drop-shadow-[3px_3px_0_#000] sm:text-7xl">
-          LOTERÍA DEV
-        </h1>
-        <p className="mt-2 text-sm font-semibold text-azul sm:text-base">
-          Hecho con <span className="text-verde">Supabase Realtime</span> en 90 min ⚡
-        </p>
-        <div className="mt-2 flex items-center justify-center gap-3 text-sm">
-          <span className="rounded-full border-2 border-black bg-white px-3 py-0.5 font-bold">
-            🔴 {Math.max(g.online, 1)} jugando ahora
+
+      {/* Barra superior */}
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <Link href="/" className="flex items-baseline gap-2">
+          <span className="font-slab text-xl leading-none tracking-wide text-rosa uppercase sm:text-2xl">Lotería</span>
+          <span className="font-display text-lg italic leading-none sm:text-xl">Dev</span>
+        </Link>
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <span className="flex items-center gap-2 whitespace-nowrap rounded-full border border-ink/15 bg-white/60 px-2.5 py-1.5 text-xs font-semibold">
+            <span className="live-dot" /> {online}<span className="hidden sm:inline"> en línea</span>
           </span>
-          <button
-            onClick={() => {
-              const v = !voice;
-              setVoice(v);
-              localStorage.setItem("loteria-voice", v ? "1" : "0");
-              if (!v) window.speechSynthesis?.cancel();
-            }}
-            className="rounded-full border-2 border-black bg-white px-3 py-0.5 font-bold"
-            aria-label="Voz del cantor"
-          >
-            {voice ? "🔊 Voz" : "🔇 Voz"}
-          </button>
+          <Toggle on={sound} onClick={toggleSound} label="Efectos de sonido">
+            <IconSound on={sound} />
+          </Toggle>
+          <Toggle on={voice} onClick={toggleVoice} label="Voz del cantor">
+            <IconVoice on={voice} />
+          </Toggle>
         </div>
-        {demo && (
-          <p className="mx-auto mt-2 max-w-md rounded-lg border-2 border-dashed border-black bg-amarillo/70 px-3 py-1 text-xs">
-            Modo demo: el cantor corre, pero falta conectar Supabase para jugar.
-          </p>
-        )}
       </header>
 
-      <main className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-5 lg:grid-cols-[1fr_1.1fr_0.7fr]">
-        <section className="order-1">
-          <Caller
-            current={current}
-            called={called}
-            progress={g.progress}
-            startsIn={g.startsIn}
-            deckDone={g.deckDone}
-          />
-        </section>
+      {demo && (
+        <p className="mx-auto mb-2 max-w-md rounded-full bg-amarillo/30 px-4 py-1 text-center text-xs text-cafe">
+          Modo demo: el cantor corre sin conexión a la base.
+        </p>
+      )}
 
-        <section className="order-2 flex flex-col items-center">
-          {!me ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (name.trim()) join(name.trim());
-              }}
-              className="w-full max-w-sm rounded-2xl border-4 border-black bg-white p-5 text-center shadow-[6px_6px_0_#000]"
-            >
-              <p className="font-display text-2xl">¿Quién juega?</p>
-              <p className="mt-1 text-sm text-black/60">Te toca una tabla de 16 cartas. ¡Llénala primero!</p>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={20}
-                placeholder="Tu nombre"
-                className="mt-4 w-full rounded-xl border-4 border-black px-4 py-3 text-lg outline-none focus:bg-amarillo/20"
-              />
-              <button
-                type="submit"
-                disabled={joining || !name.trim() || demo}
-                className="btn-loteria mt-4 w-full bg-rosa text-white"
+      {!me ? (
+        /* ---------- Bienvenida ---------- */
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
+          <section className="grid items-center gap-10 py-6 lg:grid-cols-[1.15fr_1fr] lg:py-12">
+            <div className="animate-rise text-center lg:text-left">
+              <p className="eyebrow">Supabase Builder Day · CDMX</p>
+              <h1 className="mt-3 font-display text-[3.4rem] font-semibold leading-[0.95] tracking-tight sm:text-7xl">
+                La lotería de <em className="text-rosa">tu chamba</em>, en tiempo real.
+              </h1>
+              <p className="mx-auto mt-5 max-w-md text-base leading-relaxed text-cafe lg:mx-0 lg:text-lg">
+                24 cartas originales de cultura dev. Todos juegan la misma ronda al mismo tiempo: el
+                primero en llenar su tabla gana.
+              </p>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  unlockAudio();
+                  if (name.trim()) join(name.trim());
+                }}
+                className="mx-auto mt-7 flex max-w-md flex-col gap-3 sm:flex-row lg:mx-0"
               >
-                {joining ? "Repartiendo…" : "¡Jugar!"}
-              </button>
-              {msg && <p className="mt-3 text-sm font-bold text-rosa">{msg}</p>}
-            </form>
-          ) : (
-            <div className="w-full max-w-md">
-              <div className="mb-2 flex items-baseline justify-between">
-                <p className="font-display text-lg">Tabla de {me.name}</p>
-                <p className="text-sm font-bold">
-                  🫘 {me.marked.length}/16
+                <label className="sr-only" htmlFor="name">Tu nombre</label>
+                <input
+                  id="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={20}
+                  autoComplete="nickname"
+                  placeholder="¿Cómo te llamas?"
+                  className="h-14 w-full min-w-0 rounded-xl sm:flex-1 border border-ink/20 bg-white px-4 text-lg shadow-inner outline-none transition placeholder:text-ink/35 focus:border-rosa focus:ring-4 focus:ring-rosa/15"
+                />
+                <button type="submit" disabled={joining || !name.trim() || demo} className="btn-primary h-14">
+                  {joining ? "Repartiendo…" : "Jugar"}
+                </button>
+              </form>
+              {msg && <p key={msgKey} className="animate-shake mt-3 text-sm font-semibold text-rosa-dark">{msg}</p>}
+              <p className="mt-4 text-xs text-cafe/80">Sin registro. Entras con una sesión anónima.</p>
+            </div>
+
+            <div className="animate-rise [animation-delay:120ms]">
+              <div className="panel relative mx-auto max-w-sm px-6 pb-6 pt-5">
+                <p className="mb-4 flex items-center justify-center gap-2 text-center eyebrow">
+                  <span className="live-dot" /> Cantando ahora
                 </p>
+                <Caller {...callerProps} />
               </div>
-              <div className="grid grid-cols-4 gap-1.5 rounded-xl border-4 border-black bg-azul p-2 shadow-[6px_6px_0_#000] sm:gap-2">
+            </div>
+          </section>
+
+          {/* Cómo se juega */}
+          <section className="grid gap-4 pb-6 sm:grid-cols-3">
+            {[
+              ["Recibe tu tabla", "Escribe tu nombre y te tocan 16 cartas al azar."],
+              ["Marca con frijol", "Cuando el gritón cante una carta tuya, tócala para ponerle su frijolito."],
+              ["Grita ¡Lotería!", "Llena las 16 y grita antes que nadie. El servidor lo verifica."],
+            ].map(([t, d], i) => (
+              <div key={t} className="panel animate-rise flex gap-4 p-5" style={{ animationDelay: `${200 + i * 80}ms` }}>
+                <span className="font-slab text-3xl leading-none text-rosa">{i + 1}</span>
+                <div>
+                  <h3 className="font-display text-lg font-semibold">{t}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-cafe">{d}</p>
+                </div>
+              </div>
+            ))}
+          </section>
+
+          <section className="pb-10">
+            <Ranking players={g.players} me={userId} />
+          </section>
+        </main>
+      ) : (
+        /* ---------- Jugando ---------- */
+        <main className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 pb-6 sm:px-6 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,18rem)] lg:items-start lg:pt-4">
+          {/* Cantor: tira compacta en móvil, carta grande en escritorio */}
+          <section className="lg:hidden">
+            <div className="panel p-3">
+              <CallerStrip {...callerProps} />
+            </div>
+          </section>
+          <section className="hidden lg:block">
+            <div className="panel sticky top-4 px-5 pb-5 pt-4">
+              <p className="mb-3 flex items-center justify-center gap-2 eyebrow">
+                <span className="live-dot" /> Cantando ahora
+              </p>
+              <Caller {...callerProps} />
+            </div>
+          </section>
+
+          {/* Tabla */}
+          <section className="lg:mx-auto lg:w-full lg:max-w-[28rem]">
+            <div className="mb-3 flex items-end justify-between px-1">
+              <div>
+                <p className="eyebrow">Tabla de</p>
+                <p className="font-display text-2xl font-semibold leading-tight">{me.name}</p>
+              </div>
+              <div className="flex items-center gap-1.5 font-slab text-lg tabular-nums">
+                <Bean className="w-6" /> {me.marked.length}<span className="text-cafe/60">/16</span>
+              </div>
+            </div>
+            <div className="rounded-2xl bg-[#3a2616] p-2 shadow-[0_18px_40px_-20px_rgba(40,20,5,.8)] sm:p-3">
+              <div className="grid grid-cols-4 gap-1.5 sm:gap-2.5">
                 {me.board.map((id) => (
                   <LoteriaCard
                     key={id}
                     id={id}
-                    size="md"
+                    flat
                     marked={me.marked.includes(id)}
                     shake={shakeId === id}
                     onClick={() => tap(id)}
                   />
                 ))}
               </div>
+            </div>
+            <p className="mt-3 px-1 text-center text-xs text-cafe">
+              Toca una carta cuando la canten. Si todavía no sale, no se deja marcar.
+            </p>
+
+            {/* Botón ¡Lotería!: fijo abajo en móvil */}
+            <div className="fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-papel via-papel/95 to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6 lg:static lg:mt-5 lg:bg-none lg:p-0">
+              {msg && (
+                <p key={msgKey} className="animate-shake mb-2 text-center font-slab text-lg text-rosa-dark uppercase">
+                  {msg}
+                </p>
+              )}
               <button
                 onClick={shout}
                 disabled={!!game?.winner_id}
-                className={`btn-loteria mt-4 w-full text-3xl ${allMarked ? "animate-bounce bg-rosa text-white" : "bg-amarillo"}`}
+                className={`btn-primary h-16 w-full text-2xl ${allMarked ? "animate-glow" : "bg-ink shadow-[0_4px_0_#000] hover:bg-ink/90"}`}
               >
-                ¡LOTERÍA!
+                ¡Lotería!
               </button>
-              {msg && (
-                <p className="animate-shake mt-3 text-center font-display text-xl text-rosa">{msg}</p>
-              )}
             </div>
-          )}
-        </section>
+          </section>
 
-        <aside className="order-3 rounded-2xl border-4 border-black bg-white p-4 shadow-[6px_6px_0_#000] lg:self-start">
-          <h2 className="font-display text-xl">Jugadores ({g.players.length})</h2>
-          <ul className="mt-2 max-h-72 space-y-1 overflow-auto text-sm">
-            {g.players.length === 0 && <li className="text-black/50">Nadie todavía… ¡sé el primero!</li>}
-            {[...g.players]
-              .sort((a, b) => b.marked.length - a.marked.length)
-              .map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-2">
-                  <span className="truncate font-semibold">
-                    {p.user_id === userId ? "⭐ " : ""}
-                    {p.name}
-                  </span>
-                  <span className="shrink-0 rounded bg-crema px-1.5 font-mono text-xs">
-                    🫘 {p.marked.length}/16
-                  </span>
-                </li>
-              ))}
-          </ul>
-          <Link href="/host" className="mt-4 block text-center text-xs font-bold text-azul underline">
-            📺 Pantalla para proyectar
-          </Link>
-        </aside>
-      </main>
+          <aside>
+            <Ranking players={g.players} me={userId} />
+            <Link href="/host" className="mt-3 block text-center text-xs font-semibold text-cafe underline decoration-ink/20 underline-offset-4 hover:text-ink">
+              Abrir pantalla para proyectar
+            </Link>
+          </aside>
+        </main>
+      )}
 
-      <footer className="pb-4 text-center text-xs text-black/50">
-        Supabase Builder Day CDMX · Cartas originales de cultura dev
+      <footer className="mx-auto w-full max-w-6xl px-4 py-6 text-center text-xs text-cafe/80 sm:px-6">
+        Hecho con <span className="font-semibold text-verde">Supabase Realtime</span> en 90 minutos · Cartas e
+        ilustraciones originales
       </footer>
 
       {game?.winner_id && (

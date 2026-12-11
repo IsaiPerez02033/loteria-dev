@@ -1,61 +1,64 @@
 import { CARDS, CARD_BG } from "@/lib/cards";
+import { Bean, CardArt } from "./CardArt";
 
-type Size = "xl" | "md" | "sm";
-
-const sizes: Record<Size, { emoji: string; name: string; num: string; border: string }> = {
-  xl: { emoji: "text-[7rem] sm:text-[9rem]", name: "text-xl sm:text-2xl", num: "text-lg", border: "border-[6px]" },
-  md: { emoji: "text-4xl sm:text-5xl", name: "text-[0.6rem] sm:text-xs", num: "text-[0.6rem]", border: "border-[3px]" },
-  sm: { emoji: "text-2xl", name: "text-[0.5rem]", num: "text-[0.5rem]", border: "border-2" },
-};
-
+/**
+ * Carta estilo lotería clásica. El elemento externo es el container y todo lo
+ * de adentro escala en cqw, así sirve igual en historial, tabla y carta gigante.
+ */
 export function LoteriaCard({
   id,
-  size = "md",
   marked,
-  dim,
   shake,
   onClick,
   className = "",
+  flat,
 }: {
   id: number;
-  size?: Size;
   marked?: boolean;
-  dim?: boolean;
   shake?: boolean;
   onClick?: () => void;
   className?: string;
+  flat?: boolean;
 }) {
   const c = CARDS[id];
-  const s = sizes[size];
   const Tag = onClick ? "button" : "div";
   return (
     <Tag
+      type={onClick ? "button" : undefined}
       onClick={onClick}
-      className={`relative aspect-[3/4] w-full select-none rounded-lg ${s.border} border-black bg-white p-1 shadow-[3px_3px_0_#000] transition ${
-        onClick ? "active:scale-95 cursor-pointer" : ""
-      } ${shake ? "animate-shake" : ""} ${dim ? "opacity-60" : ""} ${className}`}
+      aria-label={onClick ? `${c.nombre}${marked ? " (marcada)" : ""}` : undefined}
+      aria-pressed={onClick ? !!marked : undefined}
+      className={`@container block w-full select-none text-left ${
+        onClick ? "cursor-pointer transition-transform duration-150 active:scale-[.96]" : ""
+      } ${shake ? "animate-shake" : ""} ${className}`}
     >
       <div
-        className="flex h-full flex-col rounded border-2 border-black"
-        style={{ background: CARD_BG[id % CARD_BG.length] }}
+        className={`card-paper relative aspect-[5/7] w-full rounded-[4cqw] p-[4.5cqw] ${
+          flat ? "shadow-[0_1px_2px_rgba(0,0,0,.25)]" : "shadow-[0_1px_0_rgba(0,0,0,.25),0_10px_24px_-10px_rgba(60,30,10,.55)]"
+        }`}
       >
-        <span className={`self-start px-1 font-display ${s.num} leading-tight`}>{id + 1}</span>
-        <span className={`flex flex-1 items-center justify-center ${s.emoji} leading-none`}>
-          {c.emoji}
-        </span>
-        <span
-          className={`border-t-2 border-black bg-white px-0.5 py-0.5 text-center font-display ${s.name} leading-tight`}
+        <div
+          className="relative flex h-full flex-col overflow-hidden rounded-[2cqw] border-[1.4cqw] border-ink"
+          style={{ background: CARD_BG[id % CARD_BG.length] }}
         >
-          {c.nombre}
-        </span>
-      </div>
-      {marked && (
-        <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <span className="animate-pop text-4xl drop-shadow-[0_2px_0_rgba(0,0,0,0.5)] sm:text-5xl">
-            🫘
+          <span className="absolute left-[4cqw] top-[3cqw] z-10 font-slab text-[11cqw] leading-none text-ink">
+            {id + 1}
           </span>
-        </span>
-      )}
+          <div className="sunburst flex min-h-0 flex-1 items-center justify-center px-[9cqw] pt-[9cqw] pb-[2cqw]">
+            <CardArt id={id} className={`h-full max-h-full w-full transition duration-300 ${marked ? "opacity-50 saturate-50" : ""}`} />
+          </div>
+          <div className="flex h-[26cqw] shrink-0 items-center justify-center border-t-[1.4cqw] border-ink bg-[#FFFDF7] px-[3cqw]">
+            <span className="line-clamp-2 text-center font-slab text-[10cqw] uppercase leading-[1.05] tracking-wide text-ink">
+              {c.nombre}
+            </span>
+          </div>
+        </div>
+        {marked && (
+          <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <Bean className="animate-bean w-[50%] drop-shadow-[0_3px_2px_rgba(0,0,0,.35)]" />
+          </span>
+        )}
+      </div>
     </Tag>
   );
 }

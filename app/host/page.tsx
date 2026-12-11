@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { useGame } from "@/lib/useGame";
 import { Caller } from "@/components/Caller";
 import { PapelPicado } from "@/components/PapelPicado";
+import { Ranking } from "@/components/Ranking";
 import { WinnerOverlay } from "@/components/WinnerOverlay";
 
 export default function HostPage() {
@@ -14,56 +15,37 @@ export default function HostPage() {
   useEffect(() => {
     const u = window.location.origin;
     setUrl(u.replace(/^https?:\/\//, ""));
-    QRCode.toDataURL(u, { width: 480, margin: 1, color: { dark: "#000000", light: "#FFFFFF" } }).then(setQr);
+    QRCode.toDataURL(u, { width: 560, margin: 1, color: { dark: "#1B1B1B", light: "#FFFDF7" } }).then(setQr);
   }, []);
-
-  const top = [...g.players].sort((a, b) => b.marked.length - a.marked.length).slice(0, 8);
 
   return (
     <div className="flex min-h-screen flex-col">
-      <PapelPicado count={18} />
-      <h1 className="pt-4 text-center font-display text-6xl text-rosa drop-shadow-[4px_4px_0_#000] lg:text-8xl">
-        LOTERÍA DEV
-      </h1>
-      <main className="mx-auto grid w-full max-w-7xl flex-1 items-center gap-8 px-8 py-6 lg:grid-cols-[1fr_1.4fr_1fr]">
-        <div className="flex flex-col items-center gap-4">
-          <div className="rounded-2xl border-[6px] border-black bg-white p-3 shadow-[8px_8px_0_#000]">
-            {qr ? <img src={qr} alt="QR para jugar" className="h-64 w-64" /> : <div className="h-64 w-64" />}
+      <PapelPicado count={20} />
+      <header className="mx-auto flex w-full max-w-[110rem] items-center justify-between px-10 pt-6">
+        <div className="flex items-baseline gap-3">
+          <span className="font-slab text-6xl tracking-wide text-rosa uppercase">Lotería</span>
+          <span className="font-display text-5xl italic">Dev</span>
+        </div>
+        <span className="flex items-center gap-3 rounded-full border border-ink/15 bg-white/60 px-5 py-2 text-2xl font-semibold">
+          <span className="live-dot !h-3 !w-3" /> {g.online} en línea
+        </span>
+      </header>
+      <main className="mx-auto grid w-full max-w-[110rem] flex-1 items-center gap-12 px-10 py-8 lg:grid-cols-[1fr_1.3fr_1fr]">
+        <div className="panel flex flex-col items-center gap-5 p-8 text-center">
+          <p className="eyebrow !text-sm">Únete desde tu celular</p>
+          <div className="card-paper rounded-2xl p-3 shadow-lg">
+            {qr ? <img src={qr} alt="Código QR para jugar" className="h-72 w-72 rounded-lg" /> : <div className="h-72 w-72" />}
           </div>
-          <p className="font-display text-3xl">¡Escanea y juega!</p>
-          <p className="rounded-lg bg-azul px-3 py-1 font-mono text-lg text-white">{url}</p>
+          <p className="font-display text-4xl font-semibold">Escanea y juega</p>
+          <p className="font-slab text-xl text-cafe">{url}</p>
         </div>
 
-        <Caller
-          big
-          current={g.current}
-          called={g.called}
-          progress={g.progress}
-          startsIn={g.startsIn}
-          deckDone={g.deckDone}
-        />
+        <Caller big current={g.current} called={g.called} progress={g.progress} startsIn={g.startsIn} deckDone={g.deckDone} />
 
-        <div className="flex flex-col gap-4">
-          <div className="rounded-2xl border-[6px] border-black bg-amarillo p-5 text-center shadow-[8px_8px_0_#000]">
-            <p className="font-display text-6xl">🔴 {g.online}</p>
-            <p className="mt-1 font-bold uppercase">jugando ahora</p>
-          </div>
-          <div className="rounded-2xl border-[6px] border-black bg-white p-5 shadow-[8px_8px_0_#000]">
-            <p className="font-display text-2xl">Tablas ({g.players.length})</p>
-            <ul className="mt-2 space-y-1 text-lg">
-              {top.map((p) => (
-                <li key={p.id} className="flex justify-between gap-2">
-                  <span className="truncate font-semibold">{p.name}</span>
-                  <span className="font-mono">🫘 {p.marked.length}/16</span>
-                </li>
-              ))}
-              {top.length === 0 && <li className="text-black/50">Esperando jugadores…</li>}
-            </ul>
-          </div>
-        </div>
+        <Ranking players={g.players} big max={8} />
       </main>
       {g.game?.winner_id && (
-        <WinnerOverlay key={g.game.id} name={g.game.winner_name ?? "Alguien"} seconds={g.nextGameIn} />
+        <WinnerOverlay key={g.game.id} big name={g.game.winner_name ?? "Alguien"} seconds={g.nextGameIn} />
       )}
     </div>
   );

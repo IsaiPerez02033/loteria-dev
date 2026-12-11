@@ -27,4 +27,4 @@ export const CARDS: Card[] = [
   { id: 23, nombre: "El Rollback", emoji: "⏪", verso: "¡Vámonos pa' trás!" },
 ];
 
-export const CARD_BG = ["#FFE3F1", "#FFF3C4", "#D6F5E8", "#DCE4FF"];
+export const CARD_BG = ["#F6D5DF", "#FBE6B3", "#CDEADB", "#D4DDF4", "#F8D8C3", "#E6DDF3"];

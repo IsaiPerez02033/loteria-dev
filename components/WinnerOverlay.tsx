@@ -1,39 +1,50 @@
 "use client";
 import { useEffect } from "react";
 import confetti from "canvas-confetti";
+import { sfx } from "@/lib/sfx";
 
 export function WinnerOverlay({
   name,
   seconds,
   isMe,
+  big,
 }: {
   name: string;
   seconds: number | null;
   isMe?: boolean;
+  big?: boolean;
 }) {
   useEffect(() => {
-    const colors = ["#E4007C", "#FFC300", "#00A86B", "#1E3A8A"];
-    const end = Date.now() + 2500;
+    sfx.win();
+    const colors = ["#D6246E", "#F2B33D", "#1F8A5B", "#24418F", "#E0662B"];
+    const end = Date.now() + 2800;
     const frame = () => {
-      confetti({ particleCount: 6, angle: 60, spread: 70, origin: { x: 0 }, colors });
-      confetti({ particleCount: 6, angle: 120, spread: 70, origin: { x: 1 }, colors });
+      confetti({ particleCount: 5, angle: 60, spread: 65, origin: { x: 0, y: 0.7 }, colors, shapes: ["square"] });
+      confetti({ particleCount: 5, angle: 120, spread: 65, origin: { x: 1, y: 0.7 }, colors, shapes: ["square"] });
       if (Date.now() < end) requestAnimationFrame(frame);
     };
     frame();
   }, []);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm">
-      <div className="animate-card-in w-full max-w-md rounded-2xl border-[6px] border-black bg-amarillo p-8 text-center shadow-[8px_8px_0_#000]">
-        <div className="text-8xl">🏆</div>
-        <h2 className="mt-4 font-display text-4xl text-rosa drop-shadow-[2px_2px_0_#000]">¡LOTERÍA!</h2>
-        <p className="mt-3 text-2xl font-bold">
-          {isMe ? "¡Ganaste tú! 🎉" : `${name} ganó`}
-        </p>
-        {seconds !== null && (
-          <p className="mt-6 font-display text-lg">
-            Siguiente juego en <span className="text-3xl text-azul">{seconds}</span>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#2a1a0c]/70 p-6 backdrop-blur-[3px]" role="dialog" aria-live="assertive">
+      <div className={`card-paper animate-flip w-full ${big ? "max-w-2xl" : "max-w-sm"} rounded-3xl p-3 shadow-2xl`}>
+        <div className="rounded-2xl border-[3px] border-ink px-6 py-8 text-center">
+          <p className="eyebrow">{isMe ? "¡Felicidades!" : "Tenemos ganador"}</p>
+          <h2 className={`mt-2 font-slab uppercase leading-none text-rosa ${big ? "text-8xl" : "text-6xl"}`}>¡Lotería!</h2>
+          <div className="mx-auto my-5 h-px w-24 bg-ink/20" />
+          <p className={`font-display font-semibold ${big ? "text-5xl" : "text-3xl"}`}>
+            {isMe ? "¡Ganaste tú!" : name}
           </p>
-        )}
+          {!isMe && <p className="mt-1 text-cafe">llenó su tabla primero</p>}
+          {seconds !== null && (
+            <p className="mt-7 text-sm text-cafe">
+              Siguiente juego en{" "}
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-ink font-slab text-base text-amarillo tabular-nums">
+                {seconds}
+              </span>
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );
