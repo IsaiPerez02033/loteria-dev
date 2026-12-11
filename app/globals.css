@@ -1,26 +1,76 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-rosa: #e4007c;
+  --color-amarillo: #ffc300;
+  --color-verde: #00a86b;
+  --color-azul: #1e3a8a;
+  --color-crema: #fff6e5;
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-rye), serif;
+  --animate-shake: shake 0.45s ease-in-out;
+  --animate-pop: pop 0.25s ease-out;
+  --animate-card-in: card-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@keyframes shake {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  20% { transform: translateX(-6px) rotate(-3deg); }
+  40% { transform: translateX(6px) rotate(3deg); }
+  60% { transform: translateX(-4px) rotate(-2deg); }
+  80% { transform: translateX(4px) rotate(2deg); }
+}
+@keyframes pop {
+  from { transform: scale(0) rotate(-40deg); }
+  to { transform: scale(1) rotate(0); }
+}
+@keyframes card-in {
+  from { transform: rotateY(90deg) scale(0.7); opacity: 0; }
+  to { transform: rotateY(0) scale(1); opacity: 1; }
+}
+@keyframes sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: #fff6e5;
+  background-image: radial-gradient(rgba(228, 0, 124, 0.07) 1.5px, transparent 1.5px);
+  background-size: 22px 22px;
+  color: #111;
+}
+
+/* Papel picado en puro CSS */
+.papel-picado {
+  display: flex;
+  gap: 6px;
+  padding: 0 6px;
+  position: relative;
+  border-top: 3px solid #222;
+}
+.picado-flag {
+  flex: 1;
+  height: 58px;
+  transform-origin: top center;
+  animation: sway 3s ease-in-out infinite;
+  clip-path: polygon(
+    0 0, 100% 0, 100% 78%, 87.5% 100%, 75% 78%, 62.5% 100%, 50% 78%,
+    37.5% 100%, 25% 78%, 12.5% 100%, 0 78%
+  );
+  -webkit-mask:
+    radial-gradient(circle at 50% 42%, transparent 7px, #000 7.5px),
+    radial-gradient(circle, transparent 2.5px, #000 3px) 0 0 / 11px 11px;
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle at 50% 42%, transparent 7px, #000 7.5px),
+    radial-gradient(circle, transparent 2.5px, #000 3px) 0 0 / 11px 11px;
+  mask-composite: intersect;
+}
+
+.font-display {
+  font-family: var(--font-rye), serif;
+}
+
+.btn-loteria {
+  @apply rounded-xl border-4 border-black px-6 py-3 font-display text-xl shadow-[4px_4px_0_#000] transition active:translate-x-[3px] active:translate-y-[3px] active:shadow-[1px_1px_0_#000] disabled:opacity-50;
 }

@@ -1,36 +1,18 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🫘 Lotería Dev
 
-## Getting Started
+Lotería mexicana **multijugador en tiempo real** con 24 cartas originales de cultura dev.
+Hecho con **Supabase Realtime** en 90 min para la Supabase Builder Day CDMX.
 
-First, run the development server:
+- Sin host y sin cron: cualquiera que abra el link entra al juego activo.
+- El cantor se **calcula**: `n = floor((now - started_at) / 8s)`, cartas cantadas = `deck[0..n]`. Cliente y servidor calculan lo mismo; el cliente sincroniza su reloj con `server_now` de `/api/game`.
+- El servidor valida el ¡LOTERÍA! con su propio reloj y un `update ... where winner_id is null` para que solo gane el primero.
+- Realtime: Postgres Changes (`games`, `players`) + Presence (contador "jugando ahora").
+- `/host`: pantalla para proyectar con QR.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Correr local
+1. Crea un proyecto en Supabase y corre `supabase/schema.sql` en el SQL Editor.
+2. Activa **Authentication > Providers > Anonymous Sign-Ins**.
+3. `cp .env.example .env.local` y llena las llaves.
+4. `npm i && npm run dev`
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Stack: Next.js (App Router) · Tailwind · @supabase/supabase-js · @supabase/ssr · Vercel.
